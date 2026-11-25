@@ -1,0 +1,15 @@
+{
+  "number": 27,
+  "name": "LogTriageML",
+  "short": "Learned log triage",
+  "summary": "Fit text classifiers on authored IT logs and evaluate held-out host and phrase templates.",
+  "profile": "core",
+  "timeout": 600,
+  "scope": "Tiny authored IT logs, bag-of-words learned classifiers; no production log dataset or general incident-triage accuracy claim.",
+  "skills": [
+    "Python",
+    "Machine Learning",
+    "Data Processing",
+    "Software Testing"
+  ]
+}

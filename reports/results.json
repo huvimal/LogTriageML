@@ -1,0 +1,61 @@
+{
+  "project": "LogTriageML",
+  "number": 27,
+  "status": "local_run_passed",
+  "timestamp_utc": "2026-11-20T04:29:01Z",
+  "duration_seconds": 0.17186331748962402,
+  "python": "3.11.9",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "dependencies": {
+    "numpy": "2.4.6",
+    "Pillow": "13.0.0"
+  },
+  "source_sha256": {
+    "common.py": "6824312bac56d81a071760617f624272948f76fcae8190f8168a8911c8f7e8b0",
+    "experiment.py": "6fdebd33799de3d120f791ab15f7c3465093706196285850f478e73995d277b9",
+    "run.py": "f59c8f7399ab614d89f8a565b96f60875e75284d439fe5a38bd6837c730dfdbf"
+  },
+  "result": {
+    "accuracy": 1.0,
+    "test_cases": [
+      {
+        "log": "host-unseen error disk allocation failed",
+        "expected": 0,
+        "prediction": 0
+      },
+      {
+        "log": "host-unseen error storage capacity warning",
+        "expected": 0,
+        "prediction": 0
+      },
+      {
+        "log": "host-unseen error authentication rejected",
+        "expected": 1,
+        "prediction": 1
+      },
+      {
+        "log": "host-unseen error expired token detected",
+        "expected": 1,
+        "prediction": 1
+      },
+      {
+        "log": "host-unseen error network packet dropped",
+        "expected": 2,
+        "prediction": 2
+      },
+      {
+        "log": "host-unseen error connection retry timeout",
+        "expected": 2,
+        "prediction": 2
+      }
+    ],
+    "training_records": 27,
+    "checks": [
+      "Host-separated evaluation",
+      "Held-out phrase templates retained"
+    ],
+    "scope": "Tiny authored IT logs, bag-of-words learned classifiers; no production log dataset or general incident-triage accuracy claim."
+  },
+  "models_used": [],
+  "publication_note": "Local fixture checks passed, not independent validation or user approval. Review this run before publishing."
+}
