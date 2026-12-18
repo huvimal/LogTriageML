@@ -41,7 +41,7 @@ function same(a: string[], b: string[]): { score: number; values: number } {
 }
 
 /** Chosen on six of the sixteen benchmark systems. See bench/run.ts. */
-export const SETTINGS = { similar: 0.7, depth: 4 }
+export const SETTINGS = { similar: 0.7, depth: 4, words: 5 }
 
 export class Parser {
   readonly templates: Template[] = []
@@ -76,9 +76,30 @@ function join(templates: Template[]): Template[] {
   return [...merged.values()].map((t, id) => ({ ...t, id, rows: t.rows.sort((a, b) => a - b) }))
 }
 
+/** Joins patterns that differ in one word only, when many words stand in that place: "User anna signed in", "User bob signed in". */
+function fold(templates: Template[], least: number): Template[] {
+  const groups = new Map<string, Template[]>()
+  for (const t of templates) {
+    if (t.tokens.filter((x) => x !== ANY && !isSign(x)).length < 4) continue
+    t.tokens.forEach((x, i) => {
+      if (x === ANY || isSign(x)) return
+      const key = t.tokens.map((y, n) => (n === i ? '\0' : y)).join(' '), g = groups.get(key)
+      if (g) g.push(t); else groups.set(key, [t])
+    })
+  }
+  const gone = new Set<Template>(), made: Template[] = []
+  for (const [key, list] of [...groups].filter(([, g]) => g.length >= least).sort((a, b) => b[1].length - a[1].length)) {
+    const free = list.filter((t) => !gone.has(t))
+    if (free.length < least) continue
+    free.forEach((t) => gone.add(t))
+    made.push({ id: 0, tokens: key.split(' ').map((x) => (x === '\0' ? ANY : x)), rows: free.flatMap((t) => t.rows) })
+  }
+  return [...templates.filter((t) => !gone.has(t)), ...made]
+}
+
 export function parse(messages: string[], settings = SETTINGS): Template[] {
   const parser = new Parser(settings)
   messages.forEach((m, i) => parser.add(m, i))
-  return join(parser.templates)
+  return join(fold(parser.templates, settings.words))
 }
 

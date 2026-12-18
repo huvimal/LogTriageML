@@ -3,7 +3,7 @@ import { writeFileSync } from 'node:fs'
 import { parse } from '../src/engine/parse'
 import { systems } from './data'
 
-/** Settings and rules were worked out on these six. The other ten were scored once, afterwards. */
+/** Settings and rules were worked out on these six. The other ten were scored afterwards: once, then again after one more rule was tuned on these six. */
 const DEV = new Set(['Android', 'BGL', 'Hadoop', 'Linux', 'OpenStack', 'Zookeeper'])
 /** Drain, the usual choice, as reported by github.com/logpai/logparser/tree/main/logparser/Drain. It was tuned for each system separately. */
 const DRAIN: Record<string, number> = { HDFS: 0.998, Hadoop: 0.948, Spark: 0.92, Zookeeper: 0.967, BGL: 0.963, HPC: 0.887, Thunderbird: 0.955, Windows: 0.997, Linux: 0.69, Android: 0.911, HealthApp: 0.78, Apache: 1, Proxifier: 0.527, OpenSSH: 0.788, OpenStack: 0.733, Mac: 0.787 }

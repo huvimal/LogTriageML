@@ -17,12 +17,13 @@ Grouping accuracy on [Loghub](https://github.com/logpai/loghub): 2,000 lines fro
 
 | | LogTriage | Drain3, default settings | Drain, tuned for each system |
 | --- | ---: | ---: | ---: |
-| **Ten systems not used during development** | **76.5%** | 72.2% | 86.4% |
+| **Ten systems not used during development** | **79.7%** | 72.2% | 86.4% |
 | Six systems used during development | 94.5% | 74.8% | 86.9% |
 
-- **With one setting for everything, it does slightly better than Drain3.** Drain with settings chosen for each system is clearly better on unseen systems.
-- The gap between 94.5% and 76.5% shows how much the rules fit the systems I looked at.
-- It fails on Proxifier (1%), where people split lines by details that it treats as values. Windows, Thunderbird and OpenSSH are below 70%.
+- **With one setting for everything, it does better than Drain3.** Drain with settings chosen for each system is clearly better on unseen systems.
+- The gap between 94.5% and 79.7% shows how much the rules fit the systems I looked at.
+- It fails on Proxifier (1%), where people split lines by details that it treats as values. Windows and Thunderbird are below 70%.
+- The unseen systems were scored twice. The first score was 76.5%. I then added a rule for patterns that differ only by a name, tuned on the six development systems, and scored again.
 - It reads about 200,000 lines a second.
 
 [Full table](reports/benchmark.md). The Drain column is [published by the logparser project](https://github.com/logpai/logparser/tree/main/logparser/Drain#benchmark). I ran Drain3 myself with `bench/score_drain3.py`.
@@ -38,7 +39,7 @@ flowchart LR
     E --> F[Compare shares: new, more, usual, missing]
 ```
 
-- **The grouping follows the Drain algorithm.** I added the rule that joins patterns and a token cutter that keeps `uid=` apart from its value.
+- **The grouping follows the Drain algorithm.** I added rules that join patterns and a token cutter that keeps `uid=` apart from its value.
 - **Both logs are grouped together**, so "new" means that no line of the ordinary log has that pattern.
 - **"Far more often" needs two things:** at least twice the usual share, and a log-likelihood ratio above 10.8, about a 1 in 1,000 chance.
 
