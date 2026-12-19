@@ -1,51 +1,67 @@
-# LogTriageML
+# LogTriage
 
-Fit text classifiers on authored IT logs and evaluate held-out host and phrase templates.
+Turn thousands of log lines into a few dozen patterns, then compare them with an ordinary log to see what is new. Runs in the browser: logs are never uploaded.
 
-**Specific scope:** Tiny authored IT logs, bag-of-words learned classifiers; no production log dataset or general incident-triage accuracy claim.
+![A sample log with two patterns that the ordinary log never printed](docs/demo.png)
 
-**A small personal engineering experiment, not a deployed product.** Read `experiment.py`, measured `reports/RESULTS.md` after running, and the explicit result scope before presenting this project.
+## What it does
 
-## Reproduce
+- Groups lines that the same statement printed, whatever their numbers, names and addresses
+- Puts patterns the ordinary log never had first, then those that became at least twice as frequent
+- Shows when each pattern occurred, an original line with its stack trace, and the most frequent values in each gap
+- Reads most log formats without setup, from a file, a drop or pasted text, and exports CSV
 
-Python 3.11. Standalone installation:
+## Results
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -B run.py
-Start-Process .\reports\report.html
+Grouping accuracy on [Loghub](https://github.com/logpai/loghub): 2,000 lines from each of 16 real systems, with patterns labelled by people. A line counts only if its whole group matches theirs exactly.
+
+| | LogTriage | Drain3, default settings | Drain, tuned for each system |
+| --- | ---: | ---: | ---: |
+| **Ten systems not used during development** | **79.7%** | 72.2% | 86.4% |
+| Six systems used during development | 94.5% | 74.8% | 86.9% |
+
+- **With one setting for everything, it does better than Drain3.** Drain with settings chosen for each system is clearly better on unseen systems.
+- The gap between 94.5% and 79.7% shows how much the rules fit the systems I looked at.
+- It fails on Proxifier (1%), where people split lines by details that it treats as values. Windows and Thunderbird are below 70%.
+- The unseen systems were scored twice. The first score was 76.5%. I then added a rule for patterns that differ only by a name, tuned on the six development systems, and scored again.
+- It reads about 200,000 lines a second.
+
+[Full table](reports/benchmark.md). The Drain column is [published by the logparser project](https://github.com/logpai/logparser/tree/main/logparser/Drain#benchmark). I ran Drain3 myself with `bench/score_drain3.py`.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Two logs] --> B[Messages: time and level set aside, stack traces attached]
+    B --> C[Values masked: numbers, addresses, paths, IDs]
+    C --> D[Patterns: similar messages of equal length]
+    D --> E[Join patterns that differ only in a run of values]
+    E --> F[Compare shares: new, more, usual, missing]
 ```
 
-CPU PyTorch packages can be installed first from https://download.pytorch.org/whl/cpu. Optional models use **local safetensors**, no remote model code. `common.py` documents model discovery locations and environment variables. The series manager shares an environment to avoid 36 duplicate environments; this repository also includes its own requirements for standalone use.
+- **The grouping follows the Drain algorithm.** I added rules that join patterns and a token cutter that keeps `uid=` apart from its value.
+- **Both logs are grouped together**, so "new" means that no line of the ordinary log has that pattern.
+- **"Far more often" needs two things:** at least twice the usual share, and a log-likelihood ratio above 10.8, about a 1 in 1,000 chance.
 
-Series installation:
+## Limits
 
-```powershell
-Set-Location "D:\AI-Projects\outputs\AI-40-SelfServe"
-.\.venv\Scripts\python.exe -B manager.py run --project 27
+- A new pattern is not always a problem, and a problem does not always print a new pattern.
+- The sample logs are made up. How often the comparison finds real faults has not been measured.
+- Files above 60 MB are refused.
+
+## Run it
+
+Needs Node 22:
+
+```bash
+npm install
+npm run dev
 ```
 
-Setup profile: **core**. Additional prerequisites: none beyond profile dependencies. See the series START_HERE.md for complete setup. Never interpret missing models/tools or failed assertions as a successful experiment.
+Checks: `npm test`, `npm run bench` (downloads Loghub), and `npm run build && npm run e2e`.
 
-## Evidence
+The site is static. To publish it on GitHub Pages, open Settings > Pages and set Source to GitHub Actions.
 
-`run.py` runs the actual implementation and its domain assertions. A passing run writes JSON with source SHA-256 fingerprints, dependency versions, actual measured results and scope; Markdown and escaped offline HTML are derived from that JSON. There is no prefilled success report. A failed run saves `private/last-error.txt` and blocks publication-kit generation. Passed checks establish local consistency, not independent scientific validation.
+## The earlier version
 
-## Experimental scope and data
-
-This source is a compact initial experiment. Its exact assumptions, fixture sizes, baseline and limitations are returned in the report's `scope` and result fields. Most data is authored synthetic numerical/text/image/audio fixtures under MIT. Do not describe generated fixtures as real customer data, independently labelled benchmarks or production traffic. Seeds and split logic are visible in source. Do not tune on evaluation outputs and then describe them as untouched test results.
-
-Encoder projects use a pretrained MiniLM base; cached/speculative decoding uses pretrained SmolLM2; speech uses pretrained Whisper. Those weights are **not bundled**, and their upstream licenses and model cards apply. Model setup records pinned revisions. No provider API is used.
-
-For speech, supply only permitted, nonconfidential audio. The optional local Windows speech-synthesis preparation creates **synthetic speech**, which must be labelled as such. Real audio/transcripts and any errors stay under private/. OCR uses a separately installed trusted Tesseract executable; no OCR is mocked if it is missing.
-
-## Presentation and limitations
-
-No guaranteed accuracy, speedup, privacy, security, legal clearance or production suitability. Keep poor results and error slices. Do not compare methods with different data access or invent client impact. Some experiment names reflect the research topic; only the paths implemented and measured here can be claimed. In particular, projection-head training is not transformer-backbone fine-tuning, an authored graph is not optimized hnswlib, synthesized tones are not real environmental recordings, and the image retrieval core is not a deployed network service.
-
-After inspecting a passing run, generate the external publication kit through the series manager. No tool commits, pushes, creates public repositories, posts to LinkedIn or changes Upwork automatically. The software does not contact external inference APIs or execute text as instructions.
-
-## License
-
-Repository code and authored fixtures: MIT, copyright 2026 Le Mai Vinh Hung. Third-party packages/models retain their own licenses. Do not commit model weights, private recordings, credentials or confidential datasets.
+[`python/`](python) holds the first experiment with text classifiers on a few handwritten log lines.
